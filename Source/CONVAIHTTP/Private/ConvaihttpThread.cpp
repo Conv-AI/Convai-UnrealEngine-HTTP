@@ -265,7 +265,7 @@ void FConvaihttpThread::Process(TArray64<IConvaihttpThreadedRequest*>& RequestsT
 				RunningThreadedRequestsCounter++;
 				RunningThreadedRequests.Add(ReadyThreadedRequest);
 				ReadyThreadedRequest->TickThreadedRequest(0.0f);
-				UE_LOG(LogConvaihttp, Verbose, TEXT("Started running threaded request (%p). Running threaded requests (%d) Rate limited threaded requests (%d)"), ReadyThreadedRequest, RunningThreadedRequests.Num(), RateLimitedThreadedRequests.Num());
+				UE_LOG(LogConvaihttp, Verbose, TEXT("Started running threaded request (%p). Running threaded requests (%lld) Rate limited threaded requests (%lld)"), ReadyThreadedRequest, static_cast<int64>(RunningThreadedRequests.Num()), static_cast<int64>(RateLimitedThreadedRequests.Num()));
 			}
 			else
 			{
@@ -294,7 +294,7 @@ void FConvaihttpThread::Process(TArray64<IConvaihttpThreadedRequest*>& RequestsT
 			RequestsToComplete.AddUnique(Request);
 			RunningThreadedRequests.RemoveAtSwap(Index);
 			--Index;
-			UE_LOG(LogConvaihttp, Verbose, TEXT("Threaded request (%p) completed. Running threaded requests (%d)"), Request, RunningThreadedRequests.Num());
+			UE_LOG(LogConvaihttp, Verbose, TEXT("Threaded request (%p) completed. Running threaded requests (%lld)"), Request, static_cast<int64>(RunningThreadedRequests.Num()));
 		}
 	}
 

@@ -435,7 +435,7 @@ FCH_WinHttpConnectionConvaihttp::FCH_WinHttpConnectionConvaihttp(
 	const uint32 LogPort = InPort.Get(bInIsSecure ? 443 : 80);
 	const uint64 LogPayloadSize = InPayload.IsValid() ? InPayload->GetContentLength() : 0;
 
-	UE_LOG(LogWinConvaiHttp, Verbose, TEXT("WinHttp Convaihttp[%p]: Creating request. InVerb=[%s] bIsSecure=[%d] Domain=[%s] Port=[%u] Path=[%s] PaylodSize=[%d]"), this, *InVerb, bInIsSecure, *InDomain, LogPort, *InPathAndQuery, LogPayloadSize);
+	UE_LOG(LogWinConvaiHttp, Verbose, TEXT("WinHttp Convaihttp[%p]: Creating request. InVerb=[%s] bIsSecure=[%d] Domain=[%s] Port=[%u] Path=[%s] PaylodSize=[%llu]"), this, *InVerb, bInIsSecure, *InDomain, LogPort, *InPathAndQuery, LogPayloadSize);
 
 	// Note: Microsoft say not to reuse Connection Handles for multiple requests, despite what the API would suggest!  Microsoft say the Session handle
 	// is to be reused amongst requests with the same Security Protocol. If the same Session is used, backing sockets for connections will be reused
@@ -724,7 +724,7 @@ bool FCH_WinHttpConnectionConvaihttp::SendAdditionalRequestBody()
 	// Resize our buffer based on how much was actually written to it
 	PayloadBuffer.SetNumUninitialized(ActualDataSize, CONVAIHTTP_ALLOW_SHRINKING(false));
 
-	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Writing Data. NumBytes=[%d] TotalBytesWritten=[%d] TotalBytes=[%d]"), this, PayloadBuffer.Num(), NumBytesSuccessfullySent, Payload->GetContentLength())
+	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Writing Data. NumBytes=[%lld] TotalBytesWritten=[%llu] TotalBytes=[%llu]"), this, static_cast<int64>(PayloadBuffer.Num()), static_cast<uint64>(NumBytesSuccessfullySent), static_cast<uint64>(Payload->GetContentLength()))
 
 	CurrentAction = EState::WaitForSendComplete;
 	if (!WinHttpWriteData(RequestHandle.Get(), PayloadBuffer.GetData(), PayloadBuffer.Num(), NULL))
@@ -991,7 +991,7 @@ void FCH_WinHttpConnectionConvaihttp::HandleSendingRequest()
 
 void FCH_WinHttpConnectionConvaihttp::HandleWriteComplete(const uint64 NumBytesSent)
 {
-	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Callback Status=[WRITE_COMPLETE] NumBytesSent=[%d]"), this, NumBytesSent);
+	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Callback Status=[WRITE_COMPLETE] NumBytesSent=[%llu]"), this, static_cast<uint64>(NumBytesSent));
 
 	FScopeLock ScopeLock(&SyncObject);
 
@@ -1071,7 +1071,7 @@ void FCH_WinHttpConnectionConvaihttp::HandleHeadersAvailable()
 
 void FCH_WinHttpConnectionConvaihttp::HandleDataAvailable(const uint64 NumBytesAvailable)
 {
-	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Callback Status=[DATA_AVAILABLE] NumBytesAvailable=[%u]"), this, NumBytesAvailable);
+	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Callback Status=[DATA_AVAILABLE] NumBytesAvailable=[%llu]"), this, static_cast<uint64>(NumBytesAvailable));
 
 	FScopeLock ScopeLock(&SyncObject);
 
@@ -1086,7 +1086,7 @@ void FCH_WinHttpConnectionConvaihttp::HandleDataAvailable(const uint64 NumBytesA
 
 void FCH_WinHttpConnectionConvaihttp::HandleReadComplete(const uint64 NumBytesRead)
 {
-	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Callback Status=[READ_COMPLETE] NumBytesRead=[%u]"), this, NumBytesRead);
+	UE_LOG(LogWinConvaiHttp, VeryVerbose, TEXT("WinHttp Convaihttp[%p]: Callback Status=[READ_COMPLETE] NumBytesRead=[%llu]"), this, static_cast<uint64>(NumBytesRead));
 
 	FScopeLock ScopeLock(&SyncObject);
 	

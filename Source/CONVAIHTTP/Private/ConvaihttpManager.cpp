@@ -226,7 +226,7 @@ void FConvaihttpManager::Flush(EConvaihttpFlushReason FlushReason)
 		if (Requests.Num())
 		{
 			// Don't emit these tracking logs in commandlet runs. Build system traps warnings during cook, and these are not truly fatal, but useful for tracking down shutdown issues.
-			UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Convaihttp module shutting down, but needs to wait on %d outstanding Convaihttp requests:"), Requests.Num());
+			UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Convaihttp module shutting down, but needs to wait on %lld outstanding Convaihttp requests:"), static_cast<int64>(Requests.Num()));
 		}
 
 		// Clear delegates since they may point to deleted instances
@@ -243,7 +243,7 @@ void FConvaihttpManager::Flush(EConvaihttpFlushReason FlushReason)
 	}
 
 	// Don't emit these tracking logs in commandlet runs. Build system traps warnings during cook, and these are not truly fatal, but useful for tracking down shutdown issues.
-	UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Cleaning up %d outstanding Convaihttp requests."), Requests.Num());
+	UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Cleaning up %lld outstanding Convaihttp requests."), static_cast<int64>(Requests.Num()));
 
 	double BeginWaitTime = FPlatformTime::Seconds();
 	double LastFlushTickTime = BeginWaitTime;
@@ -259,7 +259,7 @@ void FConvaihttpManager::Flush(EConvaihttpFlushReason FlushReason)
 		if (FlushTimeSoftLimitSeconds >= 0 && (AppTime - BeginWaitTime >= FlushTimeSoftLimitSeconds))
 		{
 			// Don't emit these tracking logs in commandlet runs. Build system traps warnings during cook, and these are not truly fatal, but useful for tracking down shutdown issues.
-			UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Canceling remaining %d CONVAIHTTP requests"), Requests.Num());
+			UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Canceling remaining %lld CONVAIHTTP requests"), static_cast<int64>(Requests.Num()));
 
 			for (TArray64<FConvaihttpRequestRef>::TIterator It(Requests); It; ++It)
 			{
@@ -288,7 +288,7 @@ void FConvaihttpManager::Flush(EConvaihttpFlushReason FlushReason)
 					if (AppTime >= StallWarnTime)
 					{
 						// Don't emit these tracking logs in commandlet runs. Build system traps warnings during cook, and these are not truly fatal, but useful for tracking down shutdown issues.
-						UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Ticking CONVAIHTTPThread for %d outstanding Convaihttp requests."), Requests.Num());
+						UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Ticking CONVAIHTTPThread for %lld outstanding Convaihttp requests."), static_cast<int64>(Requests.Num()));
 						StallWarnTime = AppTime + 0.5;
 					}
 					Thread->Tick();
@@ -296,7 +296,7 @@ void FConvaihttpManager::Flush(EConvaihttpFlushReason FlushReason)
 				else
 				{
 					// Don't emit these tracking logs in commandlet runs. Build system traps warnings during cook, and these are not truly fatal, but useful for tracking down shutdown issues.
-					UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Sleeping %.3fs to wait for %d outstanding Convaihttp requests."), SecondsToSleepForOutstandingThreadedRequests, Requests.Num());
+					UE_CLOG(!IsRunningCommandlet(), LogConvaihttp, Warning, TEXT("Sleeping %.3fs to wait for %lld outstanding Convaihttp requests."), SecondsToSleepForOutstandingThreadedRequests, static_cast<int64>(Requests.Num()));
 					FPlatformProcess::Sleep(SecondsToSleepForOutstandingThreadedRequests);
 				}
 			}
@@ -419,7 +419,7 @@ void FConvaihttpManager::DumpRequests(FOutputDevice& Ar) const
 {
 	FScopeLock ScopeLock(&RequestLock);
 
-	Ar.Logf(TEXT("------- (%d) Convaihttp Requests"), Requests.Num());
+	Ar.Logf(TEXT("------- (%lld) Convaihttp Requests"), static_cast<int64>(Requests.Num()));
 	for (const FConvaihttpRequestRef& Request : Requests)
 	{
 		Ar.Logf(TEXT("	verb=[%s] url=[%s] status=%s"),

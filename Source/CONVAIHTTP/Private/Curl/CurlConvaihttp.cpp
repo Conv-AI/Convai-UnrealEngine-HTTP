@@ -555,10 +555,10 @@ size_t FCurlConvaihttpRequest::ReceiveResponseBodyCallback(void* Ptr, size_t Siz
 	{
 		uint64 SizeToDownload = SizeInBlocks * BlockSizeInBytes;
 
-		UE_LOG(LogConvaihttp, Verbose, TEXT("%p: ReceiveResponseBodyCallback: %d bytes out of %d received. (SizeInBlocks=%d, BlockSizeInBytes=%d, Response->TotalBytesRead=%d, Response->GetContentLength()=%d, SizeToDownload=%d (<-this will get returned from the callback))"),
+		UE_LOG(LogConvaihttp, Verbose, TEXT("%p: ReceiveResponseBodyCallback: %d bytes out of %llu received. (SizeInBlocks=%d, BlockSizeInBytes=%d, Response->TotalBytesRead=%lld, Response->GetContentLength()=%llu, SizeToDownload=%d (<-this will get returned from the callback))"),
 			this,
-			static_cast<int32>(Response->TotalBytesRead.GetValue() + SizeToDownload), Response->GetContentLength(),
-			static_cast<int32>(SizeInBlocks), static_cast<int32>(BlockSizeInBytes), Response->TotalBytesRead.GetValue(), Response->GetContentLength(), static_cast<int32>(SizeToDownload)
+			static_cast<int32>(Response->TotalBytesRead.GetValue() + SizeToDownload), static_cast<uint64>(Response->GetContentLength()),
+			static_cast<int32>(SizeInBlocks), static_cast<int32>(BlockSizeInBytes), static_cast<int64>(Response->TotalBytesRead.GetValue()), static_cast<uint64>(Response->GetContentLength()), static_cast<int32>(SizeToDownload)
 		);
 
 		// note that we can be passed 0 bytes if file transmitted has 0 length
@@ -605,10 +605,10 @@ size_t FCurlConvaihttpRequest::UploadCallback(void* Ptr, size_t SizeInBlocks, si
 	BytesSent.Add(SizeSentThisTime);
 	TotalBytesSent.Add(SizeSentThisTime);
 
-	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: UploadCallback: %d bytes out of %d sent (%d bytes total sent). (SizeInBlocks=%d, BlockSizeInBytes=%d, SizeToSendThisTime=%d (<-this will get returned from the callback))"),
+	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: UploadCallback: %d bytes out of %llu sent (%d bytes total sent). (SizeInBlocks=%d, BlockSizeInBytes=%d, SizeToSendThisTime=%d (<-this will get returned from the callback))"),
 		this,
 		static_cast< int32 >(BytesSent.GetValue()),
-		RequestPayload->GetContentLength(),
+		static_cast<uint64>(RequestPayload->GetContentLength()),
 		static_cast< int32 >(TotalBytesSent.GetValue()),
 		static_cast< int32 >(SizeInBlocks),
 		static_cast< int32 >(BlockSizeInBytes),
@@ -672,7 +672,7 @@ size_t FCurlConvaihttpRequest::DebugCallback(CURL * Handle, curl_infotype DebugI
 			break;
 
 		case CURLINFO_HEADER_IN:
-			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Received header (%d bytes)"), this, DebugInfoSize);
+			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Received header (%llu bytes)"), this, static_cast<uint64>(DebugInfoSize));
 			break;
 
 		case CURLINFO_HEADER_OUT:
@@ -724,23 +724,23 @@ size_t FCurlConvaihttpRequest::DebugCallback(CURL * Handle, curl_infotype DebugI
 			break;
 
 		case CURLINFO_DATA_IN:
-			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Received data (%d bytes)"), this, DebugInfoSize);
+			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Received data (%llu bytes)"), this, static_cast<uint64>(DebugInfoSize));
 			break;
 
 		case CURLINFO_DATA_OUT:
-			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Sent data (%d bytes)"), this, DebugInfoSize);
+			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Sent data (%llu bytes)"), this, static_cast<uint64>(DebugInfoSize));
 			break;
 
 		case CURLINFO_SSL_DATA_IN:
-			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Received SSL data (%d bytes)"), this, DebugInfoSize);
+			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Received SSL data (%llu bytes)"), this, static_cast<uint64>(DebugInfoSize));
 			break;
 
 		case CURLINFO_SSL_DATA_OUT:
-			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Sent SSL data (%d bytes)"), this, DebugInfoSize);
+			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: Sent SSL data (%llu bytes)"), this, static_cast<uint64>(DebugInfoSize));
 			break;
 
 		default:
-			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: DebugCallback: Unknown DebugInfoType=%d (DebugInfoSize: %d bytes)"), this, (int32)DebugInfoType, DebugInfoSize);
+			UE_LOG(LogConvaihttp, VeryVerbose, TEXT("%p: DebugCallback: Unknown DebugInfoType=%d (DebugInfoSize: %llu bytes)"), this, (int32)DebugInfoType, static_cast<uint64>(DebugInfoSize));
 			break;
 	}
 #endif // CURL_ENABLE_DEBUG_CALLBACK
@@ -815,7 +815,7 @@ bool FCurlConvaihttpRequest::SetupRequest()
 	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: URL='%s'"), this, *URL);
 	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: Verb='%s'"), this, *Verb);
 	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: Custom headers are %s"), this, Headers.Num() ? TEXT("present") : TEXT("NOT present"));
-	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: Payload size=%d"), this, RequestPayload->GetContentLength());
+	UE_LOG(LogConvaihttp, Verbose, TEXT("%p: Payload size=%llu"), this, static_cast<uint64>(RequestPayload->GetContentLength()));
 
 	if (GetHeader(TEXT("User-Agent")).IsEmpty())
 	{
@@ -1265,8 +1265,8 @@ void FCurlConvaihttpRequest::FinishedRequest()
 
 			if (Response->ConvaihttpCode <= 0 && URL.StartsWith(TEXT("Convaihttp"), ESearchCase::IgnoreCase))
 			{
-				UE_LOG(LogConvaihttp, Warning, TEXT("%p: invalid CONVAIHTTP response code received. URL: %s, CONVAIHTTP code: %d, content length: %d, actual payload size: %d"),
-					this, *GetURL(), Response->ConvaihttpCode, Response->ContentLength, Response->Payload.Num());
+				UE_LOG(LogConvaihttp, Warning, TEXT("%p: invalid CONVAIHTTP response code received. URL: %s, CONVAIHTTP code: %d, content length: %llu, actual payload size: %lld"),
+					this, *GetURL(), Response->ConvaihttpCode, static_cast<uint64>(Response->ContentLength), static_cast<int64>(Response->Payload.Num()));
 				Response->bSucceeded = false;
 			}
 		}
@@ -1290,13 +1290,13 @@ void FCurlConvaihttpRequest::FinishedRequest()
 		{
 			if (bDebugServerResponse)
 			{
-				UE_LOG(LogConvaihttp, Warning, TEXT("%p: request has been successfully processed. URL: %s, CONVAIHTTP code: %d, content length: %d, actual payload size: %d, elapsed: %.2fs"),
-					this, *GetURL(), Response->ConvaihttpCode, Response->ContentLength, Response->Payload.Num(), ElapsedTime);
+				UE_LOG(LogConvaihttp, Warning, TEXT("%p: request has been successfully processed. URL: %s, CONVAIHTTP code: %d, content length: %llu, actual payload size: %lld, elapsed: %.2fs"),
+					this, *GetURL(), Response->ConvaihttpCode, static_cast<uint64>(Response->ContentLength), static_cast<int64>(Response->Payload.Num()), ElapsedTime);
 			}
 			else
 			{
-				UE_LOG(LogConvaihttp, Log, TEXT("%p: request has been successfully processed. URL: %s, CONVAIHTTP code: %d, content length: %d, actual payload size: %d, elapsed: %.2fs"),
-					this, *GetURL(), Response->ConvaihttpCode, Response->ContentLength, Response->Payload.Num(), ElapsedTime);
+				UE_LOG(LogConvaihttp, Log, TEXT("%p: request has been successfully processed. URL: %s, CONVAIHTTP code: %d, content length: %llu, actual payload size: %lld, elapsed: %.2fs"),
+					this, *GetURL(), Response->ConvaihttpCode, static_cast<uint64>(Response->ContentLength), static_cast<int64>(Response->Payload.Num()), ElapsedTime);
 			}
 
 			TArray64<FString> AllHeaders = Response->GetAllHeaders();
